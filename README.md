@@ -57,11 +57,16 @@ node --env-file=.env dist/server.js
 | `DATABASE_URL` | Required | PostgreSQL connection |
 | `ETH_RPC` | Required | Ethereum archive endpoint; kept out of source control |
 | `DASHBOARD_DEFAULT_PERIOD` | `24h` | One of `60m`, `24h`, `7d`, `30d`, `90d`, `180d` |
+| `DASHBOARD_PASSWORD` | unset (open) | Web only: password for the dashboard and API; see Sign-in |
 | `BACKFILL_DAYS` | `7` | Initial collection lookback (1–180); does not trim existing history |
 | `CONFIRMATIONS` | `12` | Blocks behind head before collection |
 | `PORT` | `3000` | Web listener |
 
 `GET /api/dashboard?range=24h` returns metrics, points, coverage, job health and recent swaps. `GET /healthz` checks the database. Data freshness is separate from HTTP health; saved data older than 15 minutes for `60m` or 25 minutes for other ranges or a failed collector check is marked stale. The API is cached in memory for 15 seconds.
+
+### Sign-in
+
+With `DASHBOARD_PASSWORD` set, everything except `/healthz` and `/favicon.svg` requires a signed-in session: browsers are sent to `/login`, and anonymous `/api/*` requests get `401`. Scripts can send the password with HTTP Basic auth (any username), e.g. `curl -u :$DASHBOARD_PASSWORD https://sky.soterlabs.com/api/dashboard`. Sessions last 30 days; changing the password signs everyone out. Ten failed sign-ins from one client in ten minutes lock it out for the rest of the window. `/logout` ends the session. Without `DASHBOARD_PASSWORD` the dashboard is open, as before.
 
 ## Validation
 
@@ -79,7 +84,7 @@ The included public-chain fixture reproduces a separate Python study of 1,165 sw
 The tracked `.railway/railway.ts` describes the web service, two cron jobs and database. Variables are deliberately unmanaged by IaC; configure them with Railway's variable CLI or dashboard. Preview `railway config plan` before applying changes.
 
 - All three app services: `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
-- Web: set `ETH_RPC` and `DASHBOARD_DEFAULT_PERIOD=24h`.
+- Web: set `ETH_RPC`, `DASHBOARD_DEFAULT_PERIOD=24h` and `DASHBOARD_PASSWORD`.
 - Jobs: `ETH_RPC=${{sky-price-monitoring.ETH_RPC}}`.
 - Collector: `BACKFILL_DAYS=7`, `CONFIRMATIONS=12`.
 

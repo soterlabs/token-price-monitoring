@@ -11,7 +11,9 @@ import {CurveRpc} from './curve.js';
 import {displayVault} from './curve-math.js';
 import {renderHtml} from './html.js';
 import {safeError} from './errors.js';
+import {gate,Throttle} from './auth.js';
 const c=config(),store=new Store(c.databaseUrl,c.market.id);
+const dashboardPassword=process.env.DASHBOARD_PASSWORD??'',loginThrottle=new Throttle();
 const root=new URL('../public/',import.meta.url);
 const appJs=readFileSync(new URL('app.js',root)),stylesCss=readFileSync(new URL('styles.css',root));
 const assetVersion=createHash('sha256').update(appJs).update(stylesCss).digest('hex').slice(0,12);
@@ -32,6 +34,7 @@ async function data(p:Period){const hit=cache.get(p);if(hit&&Date.now()-hit.at<1
 function send(res:ServerResponse,status:number,type:string,body:string|Uint8Array,staticAsset=false){res.writeHead(status,{'content-type':type,'cache-control':staticAsset?'public,max-age=3600':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'"});res.end(body);}
 const server=createServer((req,res)=>{void(async()=>{
   const url=new URL(req.url??'/','http://localhost');
+  if(await gate(req,res,dashboardPassword,loginThrottle))return;
   if(req.method!=='GET'&&req.method!=='HEAD'){send(res,405,'application/json',JSON.stringify({error:'Method not allowed'}));return;}
   if(url.pathname==='/healthz'){await store.ping();send(res,200,'application/json',JSON.stringify({ok:true,market:c.market.id}));return;}
   if(url.pathname==='/api/live'){send(res,200,'application/json',JSON.stringify(await live()));return;}
