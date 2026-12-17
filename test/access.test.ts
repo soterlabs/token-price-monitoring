@@ -3,7 +3,7 @@ import test from 'node:test';
 import { generateKeyPair, SignJWT } from 'jose';
 import { hasAccess } from '../src/access.js';
 
-test('only signed sky application tokens grant access', async () => {
+test('each market accepts only its own signed application tokens', async () => {
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const getKey = async () => publicKey;
   const claims = {
@@ -16,10 +16,14 @@ test('only signed sky application tokens grant access', async () => {
     new SignJWT({ ...claims, ...changes }).setProtectedHeader({ alg: 'RS256' }).sign(privateKey);
 
   const valid = await sign();
-  assert.ok(await hasAccess(valid, getKey));
-  assert.ok(!(await hasAccess(undefined, getKey)));
-  assert.ok(!(await hasAccess(valid, async () => (await generateKeyPair('RS256')).publicKey)));
+  const stusds = await sign({ aud: ['6901094cd10036f839f8b96a060257dfc3e556a7c38cbbc5aa231d533801d020'] });
+  assert.ok(await hasAccess('stusds', stusds, getKey));
+  assert.ok(!(await hasAccess('sky', stusds, getKey)));
+  assert.ok(!(await hasAccess('stusds', valid, getKey)));
+  assert.ok(await hasAccess('sky', valid, getKey));
+  assert.ok(!(await hasAccess('sky', undefined, getKey)));
+  assert.ok(!(await hasAccess('sky', valid, async () => (await generateKeyPair('RS256')).publicKey)));
   for (const changes of [{ aud: ['other'] }, { iss: 'other' }, { type: 'meta' }, { exp: 1 }, { exp: undefined }]) {
-    assert.ok(!(await hasAccess(await sign(changes), getKey)));
+    assert.ok(!(await hasAccess('sky', await sign(changes), getKey)));
   }
 });

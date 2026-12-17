@@ -35,8 +35,8 @@ const server=createServer((req,res)=>{void(async()=>{
   const url=new URL(req.url??'/','http://localhost');
   if(req.method!=='GET'&&req.method!=='HEAD'){send(res,405,'application/json',JSON.stringify({error:'Method not allowed'}));return;}
   if(url.pathname==='/healthz'){await store.ping();send(res,200,'application/json',JSON.stringify({ok:true,market:c.market.id}));return;}
-  if (c.market.id === 'sky' && (process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT_ID)
-      && !(await hasAccess(req.headers['cf-access-jwt-assertion']))) {
+  if ((process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT_ID)
+      && !(await hasAccess(c.market.id, req.headers['cf-access-jwt-assertion']))) {
     send(res,403,'application/json',JSON.stringify({error:'Cloudflare Access required'}));
     return;
   }

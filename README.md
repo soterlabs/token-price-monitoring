@@ -187,4 +187,4 @@ repository preserves the SKY Railway service IDs, custom domain and database.
 
 ## Cloudflare Access
 
-On Railway or with `NODE_ENV=production`, the SKY market requires a signed Cloudflare Access application token for `sky.soterlabs.com` on all routes except `/healthz`. Update the public audience in `src/access.ts` if the Access application is recreated. Local development requires no credentials.
+On Railway or with `NODE_ENV=production`, each market requires a signed Cloudflare Access application token for its own hostname (`sky.soterlabs.com` or `stusds.soterlabs.com`) on all routes except `/healthz`. Update the corresponding public audience in `src/access.ts` if the Access application is recreated. Local development requires no credentials.
